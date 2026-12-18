@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Anuphan, Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
 import { FlashToastHost } from "@/components/ui/FlashToastHost";
 import { AlertViewport } from "@/components/ui/alerts/AlertViewport";
@@ -15,8 +15,14 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Geist has no Thai letters — without this, Thai falls back to whatever each device has.
+const anuphan = Anuphan({
+  variable: "--font-anuphan",
+  subsets: ["thai"],
+});
+
 export const metadata: Metadata = {
-  title: "Score A-Math",
+  title: "Amatch",
   description: "Tournament score & pairing system",
 };
 
@@ -24,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${anuphan.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         {children}

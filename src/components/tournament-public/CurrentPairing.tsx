@@ -1,20 +1,16 @@
 import { prisma } from "@/lib/prisma";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { inputClass } from "@/components/ui/styles";
-import { MATCH_STATUS_BADGE, ROUND_STATUS_BADGE } from "@/lib/status-labels";
-
-// Table No · Player 1 · Result · Player 2 — shared by the column labels and every row so they line up.
-const ROW_GRID = "grid grid-cols-[2rem_minmax(0,1fr)_5.5rem_minmax(0,1fr)] items-center gap-3 px-4 sm:px-5";
+import { MatchCard } from "./MatchCard";
+import { RoundNav } from "./RoundNav";
 
 /** Shared body of the /t/[id] and /practice/[id] "current pairing" tab. */
-export async function CurrentPairing({ tournamentId }: { tournamentId: string }) {
+export async function CurrentPairing({ tournamentId, basePath }: { tournamentId: string; basePath: string }) {
   // Only ever show a Confirmed/Completed round publicly — a Preview is not real yet (spec §9/§10).
   const [tournament, currentRound] = await Promise.all([
     prisma.tournament.findUnique({
       where: { id: tournamentId },
-      select: { setNumberOfGames: true, numberOfGames: true },
+      select: { name: true, setNumberOfGames: true, numberOfGames: true },
     }),
     prisma.round.findFirst({
       where: { tournamentId, status: { in: ["CONFIRMED", "COMPLETED"] } },
@@ -51,8 +47,6 @@ export async function CurrentPairing({ tournamentId }: { tournamentId: string })
     );
   }
 
-  const totalRounds = tournament?.setNumberOfGames ? tournament.numberOfGames : null;
-  const roundStatus = ROUND_STATUS_BADGE[currentRound.status];
   const isLive = currentRound.status === "CONFIRMED";
   const playable = currentRound.matches.filter((m) => !m.isBye);
   const scored = playable.filter((m) => m.status === "CONFIRMED").length;
@@ -62,151 +56,45 @@ export async function CurrentPairing({ tournamentId }: { tournamentId: string })
     <div>
       {search}
 
-      <Card padding="p-0" className="overflow-hidden">
-        {/* Always say which Round is on screen — otherwise a finished Round reads as the live one. */}
-        <header className="bg-neutral-900 px-4 py-4 text-white sm:px-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs text-neutral-400">กำลังแสดงการจับคู่ของ</p>
-              <p className="mt-0.5 text-2xl font-semibold tracking-tight">
-                Round {currentRound.roundNumber}
-                {totalRounds != null && (
-                  <span className="ml-1.5 text-base font-normal text-neutral-500">/ {totalRounds}</span>
-                )}
-              </p>
-            </div>
-            <span
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ${
-                isLive ? "bg-emerald-400/15 text-emerald-300" : "bg-white/10 text-neutral-300"
-              }`}
-            >
-              {isLive && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />}
-              {roundStatus.label}
-            </span>
-          </div>
+      {/* Always say which Round is on screen — otherwise a finished Round reads as the live one. */}
+      <RoundNav
+        tournamentId={tournamentId}
+        basePath={basePath}
+        roundNumber={currentRound.roundNumber}
+        totalRounds={tournament?.setNumberOfGames ? tournament.numberOfGames : null}
+      />
 
-          <p className="mt-3 text-xs text-neutral-400">
-            {isLive
-              ? `ยืนยันผลแล้ว ${scored}/${playable.length} คู่`
-              : "Round นี้จบแล้ว — รอ Admin/Staff จับคู่ Round ถัดไป"}
-            {byes > 0 && ` · Bye ${byes}`}
-          </p>
-          {isLive && playable.length > 0 && (
-            <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10">
-              <div
-                className="h-full rounded-full bg-emerald-400 transition-[width]"
-                style={{ width: `${(scored / playable.length) * 100}%` }}
-              />
-            </div>
-          )}
-        </header>
-
-        {currentRound.matches.length === 0 ? (
-          <div className="px-5 py-10 text-center">
-            <p className="text-sm font-medium text-neutral-700">
-              Round {currentRound.roundNumber} ยังไม่มีการจับคู่
-            </p>
-            <p className="mt-1 text-xs text-neutral-500">รอ Admin/Staff Generate Pairing</p>
-          </div>
-        ) : (
-          <>
-            <div
-              className={`${ROW_GRID} border-b border-neutral-200/70 py-2 text-[11px] font-medium text-neutral-400`}
-            >
-              <span className="text-center">โต๊ะ</span>
-              <span>ผู้เล่น</span>
-              <span className="text-center">ผล</span>
-              <span className="text-right">ผู้เล่น</span>
-            </div>
-
-            <ul className="divide-y divide-neutral-200/60">
-              {currentRound.matches.map((m) => {
-                const confirmed =
-                  m.status === "CONFIRMED" && m.finalPlayer1Score != null && m.finalPlayer2Score != null;
-                const p1Lost = confirmed && m.player1Result === "LOSS";
-                const p2Lost = confirmed && m.player2Result === "LOSS";
-
-                return (
-                  <li key={m.id} className={`${ROW_GRID} py-3`}>
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-neutral-100 text-xs font-semibold tabular-nums text-neutral-600">
-                      {m.table?.tableNumber ?? "–"}
-                    </span>
-
-                    <PlayerCell
-                      name={m.player1.globalPlayer.name}
-                      tournamentPlayerNo={m.player1.tournamentPlayerNo}
-                      first={m.firstPlayerId === m.player1Id}
-                      muted={p1Lost}
-                    />
-
-                    <div className="flex justify-center">
-                      {m.isBye || !m.player2 ? (
-                        <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-500">
-                          BYE
-                        </span>
-                      ) : confirmed ? (
-                        <span className="text-sm tabular-nums">
-                          <span className={p1Lost ? "font-medium text-neutral-400" : "font-semibold text-neutral-900"}>
-                            {m.finalPlayer1Score}
-                          </span>
-                          <span className="mx-1 text-neutral-300">:</span>
-                          <span className={p2Lost ? "font-medium text-neutral-400" : "font-semibold text-neutral-900"}>
-                            {m.finalPlayer2Score}
-                          </span>
-                        </span>
-                      ) : (
-                        <Badge variant={MATCH_STATUS_BADGE[m.status].variant}>
-                          {MATCH_STATUS_BADGE[m.status].label}
-                        </Badge>
-                      )}
-                    </div>
-
-                    {m.player2 ? (
-                      <PlayerCell
-                        name={m.player2.globalPlayer.name}
-                        tournamentPlayerNo={m.player2.tournamentPlayerNo}
-                        first={m.firstPlayerId === m.player2Id}
-                        muted={p2Lost}
-                        alignRight
-                      />
-                    ) : (
-                      <span className="text-right text-sm text-neutral-300">—</span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </>
-        )}
-      </Card>
-    </div>
-  );
-}
-
-function PlayerCell({
-  name,
-  tournamentPlayerNo,
-  first,
-  muted,
-  alignRight = false,
-}: {
-  name: string;
-  tournamentPlayerNo: number;
-  first: boolean;
-  muted: boolean;
-  alignRight?: boolean;
-}) {
-  return (
-    <div className={`min-w-0 ${alignRight ? "text-right" : ""}`}>
-      <p className={`truncate text-sm font-medium ${muted ? "text-neutral-500" : "text-neutral-900"}`} title={name}>
-        {name}
+      <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-xs text-neutral-500">
+        {isLive && <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-accent" aria-hidden="true" />}
+        <span>
+          {isLive
+            ? `กำลังแข่ง · ยืนยันผลแล้ว ${scored}/${playable.length} คู่`
+            : "รอบนี้จบแล้ว รอ Admin/Staff จับคู่รอบถัดไป"}
+          {byes > 0 && ` · Bye ${byes}`}
+        </span>
       </p>
-      <div className={`mt-0.5 flex items-center gap-1.5 ${alignRight ? "justify-end" : ""}`}>
-        <span className="text-xs tabular-nums text-neutral-400">#{tournamentPlayerNo}</span>
-        {first && (
-          <span className="rounded bg-accent/10 px-1.5 text-[10px] font-semibold leading-4 text-accent">FIRST</span>
-        )}
-      </div>
+      {isLive && playable.length > 0 && (
+        <div className="mx-auto mt-2 h-1 max-w-60 overflow-hidden rounded-full bg-foreground/5">
+          <div
+            className="h-full rounded-full bg-accent transition-[width]"
+            style={{ width: `${(scored / playable.length) * 100}%` }}
+          />
+        </div>
+      )}
+
+      {currentRound.matches.length === 0 ? (
+        <div className="mt-5">
+          <EmptyState title={`รอบที่ ${currentRound.roundNumber} ยังไม่มีการจับคู่`} description="รอ Admin/Staff Generate Pairing" />
+        </div>
+      ) : (
+        <ul className="mt-5 grid items-start gap-3 sm:grid-cols-2">
+          {currentRound.matches.map((m) => (
+            <li key={m.id} className="min-w-0">
+              <MatchCard match={m} roundNumber={currentRound.roundNumber} tournamentName={tournament?.name ?? ""} />
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

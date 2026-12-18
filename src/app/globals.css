@@ -27,7 +27,7 @@
   --color-danger: var(--danger);
   --color-info: var(--info);
   --color-muted: var(--muted);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-geist-sans), var(--font-anuphan);
   --font-mono: var(--font-geist-mono);
 }
 

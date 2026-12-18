@@ -2,6 +2,7 @@ import { requireStaffOrAdmin } from "@/lib/dal";
 import { logoutAction } from "@/lib/actions/auth";
 import { Badge } from "@/components/ui/Badge";
 import { buttonBase, SIZES, VARIANTS } from "@/components/ui/Button";
+import { Logo } from "@/components/ui/Logo";
 import { AdminNav, type NavGroup } from "@/components/admin/AdminNav";
 import { OnlineStaffButton } from "@/components/admin/OnlineStaffButton";
 import { getInbox } from "@/lib/notifications";
@@ -121,8 +122,8 @@ export default async function AdminProtectedLayout({
       <aside className="relative z-30 flex shrink-0 flex-col border-b border-neutral-200/70 bg-white/70 backdrop-blur-md md:sticky md:top-0 md:h-screen md:w-60 md:border-b-0 md:border-r">
         <div className="relative flex items-center justify-between gap-3 px-4 py-3 md:pb-0 md:pt-4">
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-neutral-900">Score A-Math</p>
-            <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-neutral-500">
+            <Logo className="h-5 w-auto text-neutral-900" />
+            <p className="mt-1.5 flex items-center gap-1.5 truncate text-xs text-neutral-500">
               <span className="truncate">{user.name || user.email}</span>
               <Badge variant={user.role === "ADMIN" ? "danger" : "info"}>{user.role}</Badge>
             </p>

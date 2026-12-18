@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { PlayerAvatar } from "@/components/ui/PlayerAvatar";
 import { inputClass } from "@/components/ui/styles";
 import { TOURNAMENT_STATUS_BADGE } from "@/lib/status-labels";
+import type { PlayerMood } from "@/lib/player-mood";
 import { publicTournamentPath, publicTournamentListPath } from "@/lib/tournament-path";
-import type { TournamentMode } from "@/generated/prisma/enums";
+import type { TournamentMode, TournamentStatus } from "@/generated/prisma/enums";
 
 const COPY: Record<TournamentMode, { title: string; subtitle: string }> = {
   COMPETITION: {
@@ -17,6 +18,12 @@ const COPY: Record<TournamentMode, { title: string; subtitle: string }> = {
     title: "Practice",
     subtitle: "ดูการจับคู่ คะแนน และประวัติการฝึกซ้อมได้ทันทีโดยไม่ต้อง Login",
   },
+};
+
+const STATUS_MOOD: Record<TournamentStatus, PlayerMood> = {
+  UPCOMING: "think",
+  ONGOING: "place",
+  COMPLETED: "victory",
 };
 
 const RECENTLY_COMPLETED_DAYS = 7;
@@ -49,7 +56,16 @@ export async function TournamentListPage({ mode, query }: { mode: TournamentMode
       ...(query ? { name: { contains: query, mode: "insensitive" } } : {}),
     },
     orderBy: [{ status: "asc" }, { createdAt: "desc" }],
-    include: { _count: { select: { players: true } } },
+    include: {
+      _count: { select: { players: true } },
+      // Latest public Round only — Draft/Preview ones aren't real yet (spec §9/§10).
+      rounds: {
+        where: { status: { in: ["CONFIRMED", "COMPLETED"] } },
+        orderBy: { roundNumber: "desc" },
+        take: 1,
+        select: { roundNumber: true },
+      },
+    },
   });
 
   return (
@@ -63,27 +79,33 @@ export async function TournamentListPage({ mode, query }: { mode: TournamentMode
 
       {tournaments.length === 0 ? (
         <div className="mt-6">
-          <EmptyState title="ไม่พบ Tournament" />
+          <EmptyState title="ไม่พบ Tournament" image={<PlayerAvatar mood="curious" size={112} />} />
         </div>
       ) : (
         <div className="mt-6 space-y-3">
           {tournaments.map((t) => {
-            const status = TOURNAMENT_STATUS_BADGE[t.status];
+            const ongoing = t.status === "ONGOING";
+            // A PIN-locked practice keeps its progress behind the PIN, like its own pages do.
+            const round = ongoing && !t.pinCode ? t.rounds[0]?.roundNumber : undefined;
             return (
               <Link key={t.id} href={publicTournamentPath({ id: t.id, mode: t.mode })} className="block">
                 <Card
-                  padding="p-5"
-                  className="flex items-center justify-between gap-3 transition-shadow hover:shadow-md"
+                  padding="p-4"
+                  className="flex items-center gap-4 transition-shadow hover:shadow-md"
                 >
-                  <div className="min-w-0">
+                  <PlayerAvatar mood={STATUS_MOOD[t.status]} />
+                  <div className="min-w-0 flex-1">
                     <p className="truncate font-medium text-neutral-900">{t.name}</p>
-                    <p className="truncate text-xs text-neutral-500">
-                      {t._count.players} players · {t.mode === "PRACTICE" ? "Practice" : "Competition"}
-                    </p>
+                    <p className="truncate text-xs text-neutral-500">{t._count.players} คน</p>
                   </div>
-                  <Badge variant={status.variant} className="shrink-0">
-                    {status.label}
-                  </Badge>
+                  <span
+                    className={`flex shrink-0 items-center gap-1.5 text-xs font-medium ${
+                      ongoing ? "text-neutral-900" : "text-neutral-500"
+                    }`}
+                  >
+                    {ongoing && <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />}
+                    {round ? `กำลังแข่ง รอบ ${round}` : TOURNAMENT_STATUS_BADGE[t.status].label}
+                  </span>
                 </Card>
               </Link>
             );

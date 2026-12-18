@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getSession } from "@/lib/dal";
 import { LinkButton } from "@/components/ui/Button";
+import { Logo } from "@/components/ui/Logo";
 import { UserMenu } from "@/components/account/UserMenu";
 import { RefereeCallAlerts } from "@/components/ui/alerts/RefereeCallAlerts";
 import { getInbox, getStaffTournaments } from "@/lib/notifications";
@@ -20,8 +21,8 @@ export default async function PublicLayout({ children }: { children: React.React
           below paints over the user menu that opens out of it. */}
       <header className="relative z-30 border-b border-neutral-200/70 bg-white/50 backdrop-blur-md">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
-          <Link href="/" className="text-sm font-semibold tracking-tight text-neutral-900">
-            Score A-Math
+          <Link href="/" className="shrink-0">
+            <Logo />
           </Link>
           {session?.user ? (
             <UserMenu

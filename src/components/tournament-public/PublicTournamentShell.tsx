@@ -13,10 +13,10 @@ import { publicTournamentPath, publicTournamentListPath } from "@/lib/tournament
 import type { TournamentMode } from "@/generated/prisma/enums";
 
 const TABS = [
-  { href: "", label: "Pairing" },
-  { href: "/scoreboard", label: "Scoreboard" },
-  { href: "/rounds", label: "Rounds" },
-  { href: "/players", label: "Players" },
+  { href: "", label: "ประกบคู่" },
+  { href: "/rounds", label: "ผล", matchNested: true },
+  { href: "/scoreboard", label: "อันดับ" },
+  { href: "/players", label: "ผู้เล่น" },
 ];
 
 /** Shared body of the /t/[id] and /practice/[id] layouts. A tournament only ever lives
@@ -60,9 +60,14 @@ export async function PublicTournamentShell({
 
       {unlocked ? (
         <>
-          <nav className="mt-6 flex flex-wrap gap-1 border-b border-neutral-200/70">
+          <nav className="mt-6 flex gap-0.5 rounded-xl bg-foreground/5 p-0.5">
             {TABS.map((tab) => (
-              <TabLink key={tab.label} href={`${basePath}${tab.href}`}>
+              <TabLink
+                key={tab.label}
+                href={`${basePath}${tab.href}`}
+                variant="segment"
+                matchNested={tab.matchNested}
+              >
                 {tab.label}
               </TabLink>
             ))}

@@ -8,7 +8,7 @@ import { hasPracticeAccess } from "@/lib/practice-lock";
 import { AutoRefresh } from "@/components/ui/AutoRefresh";
 import { HallScreen, type HallTable } from "@/components/screen/HallScreen";
 
-export const metadata: Metadata = { title: "จอห้องแข่ง · Score A-Math" };
+export const metadata: Metadata = { title: "จอห้องแข่ง · Amatch" };
 
 // The public site people in the hall scan into from the screen's corner QR.
 const SITE_URL = "https://score-amath.vercel.app/";
